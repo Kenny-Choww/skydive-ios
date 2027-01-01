@@ -1,0 +1,44 @@
+name: Build Skydive IPA (Select Runner)
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Select macOS Runner
+        type: choice
+        default: macos-26
+        options:
+          - macos-26
+          - macos-latest
+          - macos-15
+          - macos-26-intel
+          - macos-15-intel
+          - xcode-27
+permissions:
+  contents: read
+jobs:
+  unsigned-ipa:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare build tools
+        run: |
+          brew install xcodegen ripgrep
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs -o /tmp/skydive-rustup-init.sh
+            sh /tmp/skydive-rustup-init.sh -y --profile minimal --no-modify-path
+          fi
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Build and test Skydive
+        run: bash Scripts/build-macos.sh
+      - name: Upload unsigned IPA
+        if: ${{ !cancelled() && hashFiles('.build/cell-use-demo-unsigned.ipa') != '' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: skydive-unsigned
+          path: .build/cell-use-demo-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
