@@ -23,6 +23,26 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Select Xcode 27
+        run: |
+          xcodebuild -version
+          if ! xcodebuild -version | grep -E '^Xcode 27(\.|$)' >/dev/null; then
+            found=false
+            for app in /Applications/Xcode*.app; do
+              if [ -x "$app/Contents/Developer/usr/bin/xcodebuild" ] && DEVELOPER_DIR="$app/Contents/Developer" xcodebuild -version | grep -E '^Xcode 27(\.|$)' >/dev/null; then
+                sudo xcode-select -s "$app/Contents/Developer"
+                echo "DEVELOPER_DIR=$app/Contents/Developer" >> "$GITHUB_ENV"
+                found=true
+                break
+              fi
+            done
+            if [ "$found" != true ]; then
+              echo "::error::Xcode 27 is not installed on this runner. Try xcode-27 or another compatible macOS runner."
+              ls -d /Applications/Xcode*.app || true
+              exit 1
+            fi
+          fi
+          xcodebuild -version
       - name: Prepare build tools
         run: |
           brew install xcodegen ripgrep
