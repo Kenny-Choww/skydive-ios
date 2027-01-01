@@ -20,12 +20,14 @@ jobs:
           fi
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - name: Build and test Skydive
-        run: bash Scripts/build-macos.sh
+        run: bash Scripts/build-macos.sh --external-tunnel
+      - name: Check WireGuard interoperability on loopback
+        run: bash Scripts/test-wireguard.sh
       - name: Upload unsigned IPA
         if: ${{ !cancelled() && hashFiles('.build/cell-use-demo-unsigned.ipa') != '' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: skydive-unsigned
+          name: skydive-shadowrocket-unsigned
           path: .build/cell-use-demo-unsigned.ipa
           if-no-files-found: error
           retention-days: 1
